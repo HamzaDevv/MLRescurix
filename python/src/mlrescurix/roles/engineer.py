@@ -14,6 +14,7 @@ from ..agent.artifacts import ArtifactRegistry, file_sha256
 from ..agent.lineage import LineageGraph
 from ..agent.react_loop import MockPathProvider, ReActResult, ToolRegistry, run_react_loop
 from ..agent.skills import SkillLoader
+from ..compute import HybridComputeRouter, run_micro_pilot
 from ..rust_bridge import RustHarnessBridge
 from ..sdk.verifier import IsolatedVerifier, VerificationReceipt
 
@@ -79,6 +80,7 @@ class MLEngineerSubagent:
         self.threshold = threshold
         self.higher_is_better = higher_is_better
         self.verifier = IsolatedVerifier(bridge)
+        self.compute_router = HybridComputeRouter(bridge)
 
     def _safe_candidate_path(self, workspace_dir: Path, rel_path: str) -> Path:
         candidate = (workspace_dir / rel_path).resolve()
@@ -155,32 +157,62 @@ class MLEngineerSubagent:
                 raise FileNotFoundError(f"Workspace file not found: {filename}")
             return target.read_text(encoding="utf-8")
 
+        async def run_pilot(
+            filename: str = "candidate.py",
+            max_probe_rows: int = 256,
+            probe_folds: int = 1,
+            device: str = "auto",
+        ) -> Dict[str, Any]:
+            cand_file = self._safe_candidate_path(cand_ws, filename)
+            if not cand_file.is_file():
+                raise FileNotFoundError(f"Candidate script not found: {cand_file}")
+            report = await asyncio.to_thread(
+                run_micro_pilot,
+                cand_file,
+                self.dev_dir,
+                output_dir=out_dir / "micro_pilot",
+                bridge=self.bridge,
+                max_probe_rows=max_probe_rows,
+                probe_folds=probe_folds,
+                device=device,
+            )
+            decision = self.compute_router.decide(report)
+            return {"micro_pilot": report.to_dict(), "routing_decision": decision.to_dict()}
+
         async def verify_candidate(
             filename: str = "candidate.py",
             execution_mode: Optional[str] = None,
             threads: Optional[int] = None,
             ram_mb: Optional[int] = None,
+            execution_target: Optional[str] = None,
+            run_pilot_gate: bool = True,
+            requires_cuda: bool = False,
         ) -> Dict[str, Any]:
             nonlocal last_receipt, last_source_path
             cand_file = self._safe_candidate_path(cand_ws, filename)
             if not cand_file.is_file():
                 raise FileNotFoundError(f"Candidate script not found: {cand_file}")
             last_source_path = cand_file
+            eff_target = execution_target or (
+                "local" if mock_path_provider is not None else "auto"
+            )
             # Lockbox guard: engineer subagents NEVER run evaluate_holdout=True
-            receipt = await asyncio.to_thread(
-                self.verifier.verify,
+            receipt, decision = await self.compute_router.execute_candidate(
+                candidate_id=candidate_id,
                 candidate_path=cand_file,
                 dev_dir=self.dev_dir,
                 labels_path=self.labels_path,
                 output_dir=out_dir,
                 metric=self.metric,
+                run_pilot=run_pilot_gate,
+                execution_target=eff_target,
                 execution_mode=execution_mode,
-                threads=threads,
                 ram_mb=ram_mb,
+                threads=threads,
+                requires_cuda=requires_cuda,
                 positive_label=self.positive_label,
                 threshold=self.threshold,
                 higher_is_better=self.higher_is_better,
-                evaluate_holdout=False,
             )
             last_receipt = receipt
             return {
@@ -195,6 +227,7 @@ class MLEngineerSubagent:
                 "higher_is_better": receipt.higher_is_better,
                 "latency_ms": receipt.latency_ms,
                 "peak_rss_bytes": receipt.peak_rss_bytes,
+                "routing_decision": decision.to_dict(),
                 "error_forensics_summary": {
                     k: receipt.error_forensics.get(k)
                     for k in ("task_type", "n_rows", "worst_errors", "worst_residuals", "slice_diagnostics")
@@ -261,8 +294,22 @@ class MLEngineerSubagent:
             read_workspace_file,
         )
         registry.add(
+            "run_micro_pilot",
+            "Run bounded micro-pilot probe to measure RSS, throughput, device, and local-vs-Kaggle routing.",
+            {
+                "type": "object",
+                "properties": {
+                    "filename": {"type": "string", "default": "candidate.py"},
+                    "max_probe_rows": {"type": "integer", "default": 256},
+                    "probe_folds": {"type": "integer", "default": 1},
+                    "device": {"type": "string", "default": "auto"},
+                },
+            },
+            run_pilot,
+        )
+        registry.add(
             "verify_candidate",
-            "Execute IsolatedVerifier on the candidate script and compute authoritative OOF CV score + error forensics.",
+            "Route compute (local MPS/CPU or async Kaggle GPU) and verify candidate on authoritative OOF CV.",
             {
                 "type": "object",
                 "properties": {
@@ -270,6 +317,9 @@ class MLEngineerSubagent:
                     "execution_mode": {"type": "string"},
                     "threads": {"type": "integer"},
                     "ram_mb": {"type": "integer"},
+                    "execution_target": {"type": "string", "enum": ["auto", "local", "kaggle"]},
+                    "run_pilot_gate": {"type": "boolean", "default": True},
+                    "requires_cuda": {"type": "boolean", "default": False},
                 },
             },
             verify_candidate,

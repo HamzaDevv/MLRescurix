@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import inspect
 import sys
@@ -138,7 +139,8 @@ def load_candidate(candidate_path: Path | str) -> LoadedCandidate:
     if not path.is_file():
         raise FileNotFoundError(f"Candidate file not found: {path}")
 
-    mod_name = f"_mlr_cand_{path.stem}_{abs(hash(str(path))) % 1_000_000}"
+    path_digest = hashlib.sha256(str(path).encode("utf-8")).hexdigest()[:12]
+    mod_name = f"_mlr_cand_{path.stem}_{path_digest}"
     spec = importlib.util.spec_from_file_location(mod_name, path)
     if spec is None or spec.loader is None:
         raise ImportError(f"Failed to build import spec for candidate: {path}")

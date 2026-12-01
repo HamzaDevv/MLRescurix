@@ -1,4 +1,8 @@
-use std::process::Command;
+use std::{
+    process::Command,
+    sync::atomic::{AtomicU64, Ordering},
+    time::{SystemTime, UNIX_EPOCH},
+};
 use rusqlite::params;
 use serde::{Deserialize, Serialize};
 
@@ -6,6 +10,8 @@ use crate::{
     db::{now_ms, sha256_hex, StateStore},
     Result,
 };
+
+static LEASE_SEQ: AtomicU64 = AtomicU64::new(1);
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct HostResources {
@@ -201,11 +207,17 @@ pub fn acquire_worker_lease(
     let avail_threads = status.cpu_cores.saturating_sub(status.leased_threads).max(1);
     let granted_threads = requested_threads.clamp(1, avail_threads);
     let now = now_ms();
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_nanos();
+    let seq = LEASE_SEQ.fetch_add(1, Ordering::Relaxed);
+    let pid_tag = std::process::id();
     let expires_ms = now + ttl_ms.max(10_000);
     let lease_id = format!(
         "lease-{}-{}",
         now,
-        &sha256_hex(format!("{project_id}:{role}:{now}").as_bytes())[..10]
+        &sha256_hex(format!("{project_id}:{role}:{now}:{nanos}:{pid_tag}:{seq}").as_bytes())[..12]
     );
 
     let conn = store.connect()?;

@@ -1,3 +1,7 @@
+use std::{
+    sync::atomic::{AtomicU64, Ordering},
+    time::{SystemTime, UNIX_EPOCH},
+};
 use rusqlite::{params, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -8,10 +12,18 @@ use crate::{
     Result,
 };
 
+static CP_SEQ: AtomicU64 = AtomicU64::new(1);
+
 fn gen_id(prefix: &str, seed: &str) -> String {
     let now = now_ms();
-    let hash = sha256_hex(format!("{prefix}:{seed}:{now}").as_bytes());
-    format!("{prefix}-{now}-{}", &hash[..10])
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_nanos();
+    let seq = CP_SEQ.fetch_add(1, Ordering::Relaxed);
+    let pid = std::process::id();
+    let hash = sha256_hex(format!("{prefix}:{seed}:{now}:{nanos}:{pid}:{seq}").as_bytes());
+    format!("{prefix}-{now}-{}", &hash[..12])
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

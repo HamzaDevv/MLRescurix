@@ -8,6 +8,7 @@ import uuid
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
 
+from ..bundle import package_bundle
 from ..roles.data_detective import DataDetective
 from ..roles.ensembler import GrandmasterEnsembler
 from ..roles.kaggle_researcher import KaggleResearcher
@@ -87,6 +88,7 @@ class MainOrchestrator:
 
         self.shared_verified_pool: Dict[str, ApexCandidateInput] = {}
         self.pool_lock = asyncio.Lock()
+        self.last_ensemble_result: Optional[Dict[str, Any]] = None
 
         self._directors: Dict[str, GrandmasterDirector] = {}
         self._director_tasks: Dict[str, asyncio.Task[DirectorReport]] = {}
@@ -466,39 +468,146 @@ class MainOrchestrator:
                 positive_label=self.positive_label,
                 threshold=self.threshold,
             )
-            return await ensembler.run(
+            res = await ensembler.run(
                 candidate_ids=candidate_ids,
                 method=method,
                 calibrate=calibrate,
                 mock_path_provider=self.mock_path_provider,
             )
+            self.last_ensemble_result = res
+            return res
+
+        def _resolve_candidate_files(cid: str) -> tuple[Optional[Path], Optional[Path], str, str, str]:
+            for director in self._directors.values():
+                if cid in director.outcomes:
+                    out = director.outcomes[cid]
+                    art_dir = out.oof_predictions_path.parent / "artifacts" if out.oof_predictions_path else None
+                    exec_mode = out.receipt.execution_mode if out.receipt else "kfold_bag"
+                    return out.source_path, art_dir, exec_mode, out.family, out.modality
+            if cid in self.shared_verified_pool:
+                entry = self.shared_verified_pool[cid]
+                oof_p = Path(entry.oof_path)
+                return Path(entry.source_path), oof_p.parent / "artifacts", "kfold_bag", entry.family, entry.modality
+            for cand_file in sorted(self.project_dir.glob(f"tracks/*/candidates/{cid}/candidate.py")):
+                art_dir = cand_file.parent / "verified_run" / "artifacts"
+                return cand_file, art_dir if art_dir.is_dir() else None, "kfold_bag", "custom", "tabular"
+            return None, None, "kfold_bag", "custom", "tabular"
 
         def certify_and_bundle(
             candidate_id: str,
             holdout_predictions_path: Optional[str] = None,
+            test_features_path: Optional[str] = None,
+            bundle_dir: Optional[str] = None,
         ) -> Dict[str, Any]:
-            """Final certification handoff hook: strictly gates holdout evaluation until final certification."""
+            """Final certification handoff hook: gated holdout evaluation -> bundle v3 packager -> Rust verify."""
             if not self.seal_info:
                 raise RuntimeError("Call `seal_data` before certification")
             holdout_labels = self.seal_info.get("holdout_labels_path")
+
+            resolved_holdout_pred: Optional[str] = holdout_predictions_path
+            is_ensemble = (
+                self.last_ensemble_result is not None
+                and str(self.last_ensemble_result.get("ensemble_id")) == candidate_id
+            )
+            if not resolved_holdout_pred:
+                if is_ensemble and self.last_ensemble_result.get("holdout_predictions_path"):
+                    resolved_holdout_pred = str(self.last_ensemble_result["holdout_predictions_path"])
+                else:
+                    src_p, art_d, _, _, _ = _resolve_candidate_files(candidate_id)
+                    if art_d is not None:
+                        cand_hp = art_d.parent / "holdout_predictions.csv"
+                        if cand_hp.is_file():
+                            resolved_holdout_pred = str(cand_hp)
+
             holdout_eval: Optional[Dict[str, Any]] = None
-            if holdout_labels and holdout_predictions_path:
+            if holdout_labels and resolved_holdout_pred:
                 holdout_eval = self.bridge.evaluate_predictions(
                     candidate_id=candidate_id,
                     metric=self.metric,
                     labels_path=holdout_labels,
-                    predictions_path=holdout_predictions_path,
+                    predictions_path=resolved_holdout_pred,
                     split_kind="holdout",
                     positive_label=self.positive_label,
                     threshold=self.threshold,
                     higher_is_better=self.higher_is_better,
                 )
+
+            all_oof = self.bridge.list_evaluations(split_kind="oof", limit=100)
+            oof_eval = next((e for e in all_oof if e.get("candidate_id") == candidate_id), None)
+            critic_summary = None
+            if oof_eval and oof_eval.get("critic_json"):
+                critic_summary = oof_eval.get("critic_json")
+
+            target_bundle_dir = (
+                Path(bundle_dir).resolve()
+                if bundle_dir
+                else (self.project_dir / "bundles" / candidate_id)
+            )
+            apex_rows = self.apex.list_entries()
+            lineage_rows = self.lineage.list_lineage()
+
+            bundle_res: Optional[Dict[str, Any]] = None
+            if is_ensemble and self.last_ensemble_result is not None:
+                member_sources: Dict[str, tuple[Path | str, Optional[Path | str], str]] = {}
+                for mid in self.last_ensemble_result.get("member_ids", []):
+                    src_p, art_d, exec_m, _, _ = _resolve_candidate_files(str(mid))
+                    if src_p is not None and src_p.is_file():
+                        member_sources[str(mid)] = (src_p, art_d, exec_m)
+                if member_sources:
+                    bundle_res = package_bundle(
+                        self.bridge,
+                        bundle_dir=target_bundle_dir,
+                        candidate_id=candidate_id,
+                        metric=self.metric,
+                        dev_dir=self.seal_info["dev_dir"],
+                        oof_eval=oof_eval or self.last_ensemble_result,
+                        holdout_eval=holdout_eval,
+                        ensemble_spec=self.last_ensemble_result,
+                        member_sources=member_sources,
+                        test_features_path=test_features_path,
+                        critic_summary=critic_summary,
+                        apex_entries=apex_rows,
+                        lineage_entries=lineage_rows,
+                        family="ensemble",
+                        modality=str(self.data_dossier.get("primary_modality", "tabular")),
+                        verify_with_rust=True,
+                    )
+            else:
+                src_p, art_d, exec_m, fam, mod = _resolve_candidate_files(candidate_id)
+                if src_p is not None and src_p.is_file():
+                    forensics_obj = None
+                    if art_d is not None:
+                        ef_path = art_d.parent / "error_forensics.json"
+                        if ef_path.is_file():
+                            forensics_obj = json.loads(ef_path.read_text(encoding="utf-8"))
+                    bundle_res = package_bundle(
+                        self.bridge,
+                        bundle_dir=target_bundle_dir,
+                        candidate_id=candidate_id,
+                        metric=self.metric,
+                        dev_dir=self.seal_info["dev_dir"],
+                        oof_eval=oof_eval,
+                        holdout_eval=holdout_eval,
+                        source_path=src_p,
+                        artifacts_dir=art_d,
+                        test_features_path=test_features_path,
+                        critic_summary=critic_summary,
+                        error_forensics=forensics_obj,
+                        apex_entries=apex_rows,
+                        lineage_entries=lineage_rows,
+                        execution_mode=exec_m,
+                        family=fam,
+                        modality=mod,
+                        verify_with_rust=True,
+                    )
+
             return {
                 "certified": True,
                 "candidate_id": candidate_id,
                 "metric": self.metric,
                 "holdout_evaluation": holdout_eval,
-                "apex_entries": self.apex.list_entries(),
+                "bundle": bundle_res,
+                "apex_entries": apex_rows,
                 "artifacts_index": str(self.artifacts.index_path),
                 "lineage_path": str(self.lineage.lineage_path),
             }
@@ -685,12 +794,14 @@ class MainOrchestrator:
         )
         registry.add(
             "certify_and_bundle",
-            "Final certification handoff hook (the ONLY gate allowed to trigger holdout evaluation).",
+            "Final certification handoff hook (gated holdout eval -> mlrescurix.bundle.v3 -> Rust verify_bundle).",
             {
                 "type": "object",
                 "properties": {
                     "candidate_id": {"type": "string"},
                     "holdout_predictions_path": {"type": "string"},
+                    "test_features_path": {"type": "string"},
+                    "bundle_dir": {"type": "string"},
                 },
                 "required": ["candidate_id"],
             },

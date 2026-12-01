@@ -1,3 +1,4 @@
+pub mod bundler;
 pub mod control_plane;
 pub mod data_sealer;
 pub mod db;

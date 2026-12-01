@@ -44,5 +44,8 @@ all = [
   "pyarrow>=18.0",
 ]
 
+[project.scripts]
+mlrescurix = "mlrescurix.cli:main"
+
 [tool.setuptools.packages.find]
 where = ["src"]

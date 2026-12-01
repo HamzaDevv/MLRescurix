@@ -723,3 +723,27 @@ class RustHarnessBridge:
         return self._run_json(
             ["list-kaggle-jobs", "--state", str(self.state_dir), "--project", self.project_id]
         ).get("kaggle_jobs", [])
+
+    def verify_bundle(
+        self,
+        bundle_dir: Path | str,
+        project_id: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        args = [
+            "verify-bundle",
+            "--state",
+            str(self.state_dir),
+            "--bundle-dir",
+            str(bundle_dir),
+        ]
+        proj = project_id if project_id is not None else self.project_id
+        if proj:
+            args.extend(["--project", proj])
+        return self._run_json(args, timeout_seconds=60.0)
+
+    def list_bundles(self, project_id: Optional[str] = None) -> List[Dict[str, Any]]:
+        args = ["list-bundles", "--state", str(self.state_dir)]
+        proj = project_id if project_id is not None else self.project_id
+        if proj:
+            args.extend(["--project", proj])
+        return self._run_json(args, timeout_seconds=30.0).get("bundles", [])

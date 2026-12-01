@@ -3,6 +3,7 @@ use clap::{Parser, Subcommand};
 use serde_json::json;
 
 use mlrescurix_harness::{
+    bundler::{list_bundles, verify_bundle},
     control_plane::{
         consume_directives, enqueue_directive, get_checkpoint, get_director, list_agent_events,
         list_apex_entries, list_artifacts, list_checkpoints, list_directives, list_directors,
@@ -411,6 +412,20 @@ enum Command {
         state: PathBuf,
         #[arg(long)]
         project: String,
+    },
+    VerifyBundle {
+        #[arg(long)]
+        state: PathBuf,
+        #[arg(long)]
+        bundle_dir: PathBuf,
+        #[arg(long)]
+        project: Option<String>,
+    },
+    ListBundles {
+        #[arg(long)]
+        state: PathBuf,
+        #[arg(long)]
+        project: Option<String>,
     },
     Capabilities,
 }
@@ -876,8 +891,22 @@ fn run() -> Result<()> {
             let rows = list_kaggle_jobs(&store, &project)?;
             print_json(&json!({ "kaggle_jobs": rows }))
         }
+        Command::VerifyBundle {
+            state,
+            bundle_dir,
+            project,
+        } => {
+            let store = StateStore::open(&state)?;
+            let receipt = verify_bundle(&store, &bundle_dir, project.as_deref())?;
+            print_json(&receipt)
+        }
+        Command::ListBundles { state, project } => {
+            let store = StateStore::open(&state)?;
+            let rows = list_bundles(&store, project.as_deref())?;
+            print_json(&json!({ "bundles": rows }))
+        }
         Command::Capabilities => print_json(&json!({
-            "version": "4.0.0-alpha.3",
+            "version": "4.0.0-alpha.4",
             "schema_version": mlrescurix_harness::db::SCHEMA_VERSION,
             "control_plane_version": mlrescurix_harness::db::CONTROL_PLANE_SCHEMA_VERSION,
             "providers": ["deploy", "deepseek", "openrouter", "openai_compatible"],
@@ -891,7 +920,8 @@ fn run() -> Result<()> {
                 "native_tool_calls",
                 "data_sealer_lockbox",
                 "authoritative_evaluator",
-                "kaggle_cloud_gpu_pool"
+                "kaggle_cloud_gpu_pool",
+                "bundle_v3_verifier"
             ]
         })),
     }

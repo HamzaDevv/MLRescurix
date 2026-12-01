@@ -108,6 +108,32 @@ def _validate_prediction_csv(pred_path: Path, expected_row_ids: Sequence[Any], l
                 raise ValueError(f"{label} predictions contain NaN/Inf in column '{col}'")
 
 
+def _persist_model_artifact(model: Any, artifact_dir: Path) -> Optional[Path]:
+    """Persist trained fold/refit model to `model.joblib` when serializable for bundle packaging."""
+    if model is None:
+        return None
+    target = artifact_dir / "model.joblib"
+    if target.exists():
+        return target
+    try:
+        import joblib
+
+        joblib.dump(model, target)
+        return target
+    except Exception:
+        target.unlink(missing_ok=True)
+    try:
+        import torch
+
+        if isinstance(model, torch.nn.Module):
+            pt_target = artifact_dir / "model.pt"
+            torch.save(model.state_dict(), pt_target)
+            return pt_target
+    except Exception:
+        pass
+    return None
+
+
 def _current_peak_rss_bytes() -> int:
     ru = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     return int(ru if sys.platform == "darwin" else ru * 1024)
@@ -262,10 +288,16 @@ def _run_worker_in_process(
             )
             holdout_fold_parts.append(h_pred_df)
 
-        if fit_res.artifacts:
-            collected_artifacts[f"fold_{fold}"] = {
-                str(k): str(v) if isinstance(v, Path) else v for k, v in fit_res.artifacts.items()
-            }
+        fold_art_dict: Dict[str, Any] = (
+            {str(k): str(v) if isinstance(v, Path) else v for k, v in fit_res.artifacts.items()}
+            if fit_res.artifacts
+            else {}
+        )
+        saved_model = _persist_model_artifact(fit_res.model, fold_art)
+        if saved_model is not None and "model_artifact" not in fold_art_dict:
+            fold_art_dict["model_artifact"] = str(saved_model)
+        if fold_art_dict:
+            collected_artifacts[f"fold_{fold}"] = fold_art_dict
 
         progress.fold_completed(
             fold=fold,
@@ -329,11 +361,16 @@ def _run_worker_in_process(
                 raw_h,
                 classes=classes_hint,
             )
-            if refit_res.artifacts:
-                collected_artifacts["full_refit"] = {
-                    str(k): str(v) if isinstance(v, Path) else v
-                    for k, v in refit_res.artifacts.items()
-                }
+            refit_art_dict: Dict[str, Any] = (
+                {str(k): str(v) if isinstance(v, Path) else v for k, v in refit_res.artifacts.items()}
+                if refit_res.artifacts
+                else {}
+            )
+            saved_refit = _persist_model_artifact(refit_res.model, refit_art)
+            if saved_refit is not None and "model_artifact" not in refit_art_dict:
+                refit_art_dict["model_artifact"] = str(saved_refit)
+            if refit_art_dict:
+                collected_artifacts["full_refit"] = refit_art_dict
         holdout_pred_path = output_dir / "holdout_predictions.csv"
         holdout_df.to_csv(holdout_pred_path, index=False)
         progress.artifact_written(holdout_pred_path, kind="holdout_predictions", n_rows=len(holdout_df))
