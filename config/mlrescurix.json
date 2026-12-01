@@ -1,0 +1,57 @@
+{
+  "schema_version": "mlrescurix.config.v4",
+  "orchestrator": {
+    "max_parallel_directors": 3,
+    "max_engineers_per_director": 3,
+    "max_director_turns": 24,
+    "max_engineer_turns": 16,
+    "max_critic_turns": 6,
+    "checkpoint_interval_turns": 4,
+    "context_compaction_trigger_ratio": 0.65,
+    "require_paradigm_diversity": true
+  },
+  "compute": {
+    "host_ram_reserve_fraction": 0.30,
+    "max_concurrent_local_workers": 2,
+    "default_local_worker_timeout_seconds": 600,
+    "default_local_worker_ram_mb": 2048,
+    "default_local_worker_threads": 2,
+    "kaggle_mode": "auto",
+    "kaggle_gpu_hours_limit": 30.0,
+    "kaggle_enable_secondary_accounts": true
+  },
+  "data_sealer": {
+    "default_n_folds": 5,
+    "default_holdout_fraction": 0.15,
+    "fail_on_leakage": true,
+    "max_dataset_mb": 512
+  },
+  "apex_and_gc": {
+    "apex_top_k": 8,
+    "apex_per_paradigm_k": 2,
+    "fold_std_penalty_lambda": 0.25,
+    "prune_interval_turns": 8,
+    "max_workspace_disk_gb": 10.0,
+    "keep_failed_checkpoints": false
+  },
+  "skills_and_memory": {
+    "skills_dir": "skills",
+    "project_memory_filename": "MEMORY.md",
+    "artifacts_index_filename": "artifacts/INDEX.md",
+    "lineage_filename": "LINEAGE.md"
+  },
+  "privacy": {
+    "redact_raw_tabular_outbound": true,
+    "max_web_search_queries": 500
+  },
+  "llm": {
+    "provider": "deploy",
+    "base_url": "https://api-cdn.deploy.com/api/v1",
+    "model": "deepseek-ai/deepseek-v4.1-flash-1017",
+    "requests_per_second": 5.0,
+    "max_tokens": 4096,
+    "temperature": 0.2,
+    "search_provider": "deepseek",
+    "search_base_url": "https://api.deepseek.com"
+  }
+}

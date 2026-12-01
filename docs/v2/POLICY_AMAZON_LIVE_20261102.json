@@ -62,7 +62,7 @@
     "wall_seconds_max": 72000,
     "main_jobs_concurrent": 1,
     "host_vm_memory_reserve_fraction_min": 0.3,
-    "provider_usd_max": "0.420114020",
+    "provider_usd_max": "0.570114020",
     "raw_data_disk_gib_max": 20,
     "retained_artifact_disk_gib_max": 8,
     "managed_state_mib_max": 128,
@@ -88,7 +88,7 @@
     "live_task_solves_required": 5,
     "requests_per_run_max_including_retries": 20,
     "requested_tokens_per_run_total_max": 80000,
-    "usd_per_main_live_run_max": "0.075",
+    "usd_per_main_live_run_max": "0.15",
     "retries_per_request_max": 2,
     "attempt_timeout_seconds": 60,
     "request_total_deadline_seconds": 180,
@@ -106,7 +106,7 @@
       "allow_fallbacks": false
     },
     "pricing_snapshot": {
-      "checked_local_date": "2026-11-05",
+      "checked_local_date": "2026-11-06",
       "source": "https://openrouter.ai/provider/relace",
       "provider": "relace",
       "route": "relace/fp4",

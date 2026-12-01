@@ -8,12 +8,20 @@
       "prior_ceiling_usd": "0.280494020",
       "reason": "Explicit user authorization for up to $0.15 in NEW total spending for fresh Amazon run and verification session; prior liabilities ($0.084074020 billed, $0.186040000 uncertain) preserved separately.",
       "timestamp": "2026-11-05T05:20:00Z"
+    },
+    {
+      "amendment_id": "amend_20261106_01",
+      "authorized_usd": "0.150000000",
+      "new_ceiling_usd": "0.570114020",
+      "prior_ceiling_usd": "0.420114020",
+      "reason": "Explicit user authorization for fresh $0.150000000 USD budget headroom for autonomous Amazon research campaign turns and experiments; all historical entries, unresolved exposure, and liabilities preserved.",
+      "timestamp": "2026-11-06T05:05:25Z"
     }
   ],
-  "campaign_ceiling_usd": "0.420114020",
+  "campaign_ceiling_usd": "0.570114020",
   "contingency_usd": "0.05",
   "per_run_ceiling_usd": "0.20",
-  "remaining_campaign_usd": "0.011090000",
+  "remaining_campaign_usd": "0.142600000",
   "request_records": {
     "amazon-2025-20261030-continuation:5976bfb693d50b2c:turn:0": {
       "amount_usd": "0.00264",
@@ -915,13 +923,13 @@
     },
     "amazon-live-session-20261105-153553:84fceaf28765f057:turn:12": {
       "amount_usd": "0.0061",
+      "cost_kind": "calculated_estimate",
       "gateway_digest": "8e521cf10dcfdbf5b49f54b3a4c8882fcb0310fa72b61c9c9bb52953950487ae",
       "gateway_scope": "amazon-live-20261105\u0000default-task",
       "gateway_state_root": "/Users/hamza/Developer/Imp_Projects/MLRescurix/.mlrescurix-state/amazon-2025/live-20261105-153553/rust_harness_state",
       "run_id": "amazon-live-session-20261105-153553",
-      "status": "settled",
       "settled_usd": "0.00064",
-      "cost_kind": "calculated_estimate",
+      "status": "settled",
       "unreconciled_usd": "0.00546"
     },
     "amazon-live-session-20261105-153553:84fceaf28765f057:turn:2": {
@@ -1011,6 +1019,72 @@
       "settled_usd": "0.00084",
       "status": "settled",
       "unreconciled_usd": "0.00576"
+    },
+    "amazon-live-session-20261106-095824:a2c4474c53c95289:turn:0": {
+      "amount_usd": "0.00244",
+      "cost_kind": "calculated_estimate",
+      "gateway_digest": "2a7d16fb86429bed0a340ebc0c1100342fbf4744c9cf66c11a94c175fbb3ebec",
+      "gateway_scope": "amazon-live-20261106\u0000default-task",
+      "gateway_state_root": "/Users/hamza/Developer/Imp_Projects/MLRescurix/.mlrescurix-state/amazon-2025/live-20261106-campaign/rust_harness_state",
+      "run_id": "amazon-live-session-20261106-095824",
+      "settled_usd": "0.00021",
+      "status": "settled",
+      "unreconciled_usd": "0.00223"
+    },
+    "amazon-live-session-20261106-095824:a2c4474c53c95289:turn:1": {
+      "amount_usd": "0.00281",
+      "cost_kind": "calculated_estimate",
+      "gateway_digest": "d267d7e62d0b7249cb7fe750c8b86eecbf59f9cfd8622a641132fba373b36657",
+      "gateway_scope": "amazon-live-20261106\u0000default-task",
+      "gateway_state_root": "/Users/hamza/Developer/Imp_Projects/MLRescurix/.mlrescurix-state/amazon-2025/live-20261106-campaign/rust_harness_state",
+      "run_id": "amazon-live-session-20261106-095824",
+      "settled_usd": "0.00063",
+      "status": "settled",
+      "unreconciled_usd": "0.00218"
+    },
+    "amazon-live-session-20261106-095824:a2c4474c53c95289:turn:2": {
+      "amount_usd": "0.00387",
+      "cost_kind": "calculated_estimate",
+      "gateway_digest": "ef04e52f6641653ba0e088a3824563ef80b7d65325ae911f5bdcafd6e686b10a",
+      "gateway_scope": "amazon-live-20261106\u0000default-task",
+      "gateway_state_root": "/Users/hamza/Developer/Imp_Projects/MLRescurix/.mlrescurix-state/amazon-2025/live-20261106-campaign/rust_harness_state",
+      "run_id": "amazon-live-session-20261106-095824",
+      "settled_usd": "0.00077",
+      "status": "settled",
+      "unreconciled_usd": "0.00310"
+    },
+    "amazon-live-session-20261106-fresh:d6eabbe2e8056863:turn:0": {
+      "amount_usd": "0.00244",
+      "cost_kind": "calculated_estimate",
+      "gateway_digest": "5bd45fe671792fa52a028d4be5778d6a4b463d2def3a901f7634bb9b6e75d3b5",
+      "gateway_scope": "amazon-live-20261106\u0000default-task",
+      "gateway_state_root": "/Users/hamza/Developer/Imp_Projects/MLRescurix/.mlrescurix-state/amazon-2025/live-20261106-fresh/rust_harness_state",
+      "run_id": "amazon-live-session-20261106-fresh",
+      "settled_usd": "0.00017",
+      "status": "settled",
+      "unreconciled_usd": "0.00227"
+    },
+    "amazon-live-session-20261106-fresh:d6eabbe2e8056863:turn:1": {
+      "amount_usd": "0.00281",
+      "cost_kind": "calculated_estimate",
+      "gateway_digest": "2efd94ea7b8cc4a28e9de017fcde7bf4b2ef6c62181b17789330089f261fd77e",
+      "gateway_scope": "amazon-live-20261106\u0000default-task",
+      "gateway_state_root": "/Users/hamza/Developer/Imp_Projects/MLRescurix/.mlrescurix-state/amazon-2025/live-20261106-fresh/rust_harness_state",
+      "run_id": "amazon-live-session-20261106-fresh",
+      "settled_usd": "0.00047",
+      "status": "settled",
+      "unreconciled_usd": "0.00234"
+    },
+    "amazon-live-session-20261106-fresh:d6eabbe2e8056863:turn:2": {
+      "amount_usd": "0.00412",
+      "gateway_digest": "67b55f141ebc0d7a3b43e6e69d45f3c1740217e737c4256a3535dede50b7db93",
+      "gateway_scope": "amazon-live-20261106\u0000default-task",
+      "gateway_state_root": "/Users/hamza/Developer/Imp_Projects/MLRescurix/.mlrescurix-state/amazon-2025/live-20261106-fresh/rust_harness_state",
+      "run_id": "amazon-live-session-20261106-fresh",
+      "status": "settled",
+      "settled_usd": "0.0009",
+      "cost_kind": "calculated_estimate",
+      "unreconciled_usd": "0.00322"
     },
     "live-iris-20261030:cc638f46b4d69f86:turn:0": {
       "amount_usd": "0.0026",
@@ -1142,6 +1216,18 @@
       "requests": 13,
       "reserved_usd": "0.00000",
       "uncertain_usd": "0.05834"
+    },
+    "amazon-live-session-20261106-095824": {
+      "billed_usd": "0.00161",
+      "requests": 3,
+      "reserved_usd": "0.00000",
+      "uncertain_usd": "0.00751"
+    },
+    "amazon-live-session-20261106-fresh": {
+      "billed_usd": "0.00154",
+      "requests": 3,
+      "reserved_usd": "0.00000",
+      "uncertain_usd": "0.00783"
     },
     "live-iris-20261030": {
       "billed_usd": "0.00165",
@@ -1324,7 +1410,7 @@
       "uncertain_usd": "0.00"
     }
   },
-  "total_billed_usd": "0.106014020",
+  "total_billed_usd": "0.109164020",
   "total_reserved_usd": "0.00000",
-  "total_uncertain_usd": "0.30301"
+  "total_uncertain_usd": "0.31835"
 }

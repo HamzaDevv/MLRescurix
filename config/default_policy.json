@@ -1,0 +1,23 @@
+{
+  "schema_version": "mlrescurix.policy.v4",
+  "compute": {
+    "host_ram_reserve_fraction": 0.30,
+    "max_concurrent_local_workers": 2,
+    "default_local_worker_timeout_seconds": 600,
+    "kaggle_mode": "auto",
+    "kaggle_gpu_hours_limit": 30.0,
+    "kaggle_enable_secondary_accounts": true
+  },
+  "agent": {
+    "max_director_turns": 24,
+    "max_engineer_turns": 16,
+    "max_critic_turns": 6,
+    "max_parallel_branches": 3,
+    "context_compaction_trigger_ratio": 0.65,
+    "require_paradigm_diversity": true
+  },
+  "privacy": {
+    "redact_raw_tabular_outbound": true,
+    "max_web_search_queries": 500
+  }
+}

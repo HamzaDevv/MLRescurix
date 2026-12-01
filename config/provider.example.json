@@ -1,0 +1,14 @@
+{
+  "provider": "deploy",
+  "base_url": "https://api-cdn.deploy.com/api/v1",
+  "model": "deepseek-ai/deepseek-v4.1-flash-1017",
+  "requests_per_second": 5.0,
+  "api_key_env": "DEPLOY_API_KEY",
+  "access_key_id_env": "DEPLOY_ACCESS_KEY_ID",
+  "web_search": {
+    "provider": "deepseek",
+    "base_url": "https://api.deepseek.com",
+    "api_key_env": "DEEPSEEK_API_KEY",
+    "api_key_file": ".config/deepseek.key"
+  }
+}

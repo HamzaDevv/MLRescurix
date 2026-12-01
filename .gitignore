@@ -18,12 +18,17 @@ __pycache__/
 
 # Runtime state, databases, environments, and artifacts
 /.mlrescurix-state/
+/.mlrescurix/
 /.m2/
 /data/
+/.kaggle_pool/
 /.kaggle_staging/
 /kaggle_outputs/
 *.joblib
 *.safetensors
+*.pt
+*.pth
+*.cbm
 *.lock
 *.sqlite
 *.sqlite3
@@ -33,8 +38,10 @@ __pycache__/
 /python/.venv/
 /.env
 .env.*
+!.env.example
 /.config/
 *.key
+*.token
 
 # Keep benchmark receipts in Git; keep copied Kaggle rows and replay/runtime
 # payloads local. Model bundles have their own integrity manifests in the receipts.

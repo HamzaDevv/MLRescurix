@@ -802,6 +802,29 @@
       "harness_bundle_verification": "integrity_verified",
       "subprocess_replay_verified": true,
       "production_certified": false,
+      "deleted": true
+    },
+    "live-20261106-fresh": {
+      "type": "run_directory",
+      "path": ".mlrescurix-state/amazon-2025/live-20261106-fresh",
+      "size_bytes": 80191488,
+      "size_mb": 76.48,
+      "turns": 3,
+      "best_score": 64.82283154803918,
+      "best_candidate": "cand_49e7d4c9f60d145fcb79a2b1",
+      "winning_family": "ensemble_blend(xgboost+lgbm+hist_gbdt)",
+      "stop_reason": "max_turns_reached",
+      "tokens": 14862,
+      "cost_usd": 0.00154,
+      "uncertain_usd": 0.00783,
+      "requests": 3,
+      "handoff_score": 64.82283154803918,
+      "handoff_candidate": "cand_49e7d4c9f60d145fcb79a2b1",
+      "exploratory_holdout_score": 64.93702740752248,
+      "bundle_verified": true,
+      "harness_bundle_verification": "integrity_verified",
+      "subprocess_replay_verified": true,
+      "production_certified": false,
       "deleted": false
     }
   }

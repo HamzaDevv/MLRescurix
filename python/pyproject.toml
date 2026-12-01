@@ -1,44 +1,48 @@
 [build-system]
-requires = ["setuptools==80.9.0"]
+requires = ["setuptools>=68.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "mlrescurix-worker-protocol"
-version = "0.1.0"
-description = "MLRescurix bounded worker protocol and M2 tabular recipes"
-requires-python = ">=3.13,<3.14"
+name = "mlrescurix"
+version = "0.4.0a1"
+description = "Autonomous Kaggle-Grandmaster ML engineering and verified model handoff harness"
+readme = "../README.md"
+requires-python = ">=3.11"
 dependencies = [
-  "numpy==2.2.6",
-  "pandas==2.3.0",
-  "scipy==1.16.1",
-  "scikit-learn==1.8.0",
-  "joblib==1.5.1",
-  "jsonschema==4.26.0",
-  "psutil==6.1.1",
+  "numpy>=2.0",
+  "pandas>=2.2",
+  "scipy>=1.14",
+  "scikit-learn>=1.6",
+  "joblib>=1.4",
+  "psutil>=6.0",
 ]
 
 [project.optional-dependencies]
-deep-learning = [
-  "torch>=2.0.0",
-  "accelerate>=1.0.0",
-  "safetensors>=0.4.0",
+dl = [
+  "torch>=2.2",
+  "transformers>=4.45",
+  "safetensors>=0.4",
 ]
-tuning = [
-  "optuna>=3.6.0",
+gbdt = [
+  "lightgbm>=4.3",
+  "xgboost>=2.1",
+  "catboost>=1.2",
+  "optuna>=3.6",
+]
+kaggle = [
+  "kaggle>=1.6",
 ]
 all = [
-  "torch>=2.0.0",
-  "accelerate>=1.0.0",
-  "safetensors>=0.4.0",
+  "torch>=2.2",
+  "transformers>=4.45",
+  "safetensors>=0.4",
+  "lightgbm>=4.3",
+  "xgboost>=2.1",
+  "catboost>=1.2",
+  "optuna>=3.6",
+  "kaggle>=1.6",
+  "pyarrow>=18.0",
 ]
-
-[project.scripts]
-mlrescurix-scientific = "mlrescurix_worker.scientific.cli:main"
-mlrescurix-dashboard = "mlrescurix_worker.scientific.dashboard:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
-
-[tool.setuptools.package-data]
-"mlrescurix_worker" = ["contracts/**/*.json"]
-"mlrescurix_worker.protocol" = ["*.json"]
